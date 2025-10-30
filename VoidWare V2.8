@@ -1,0 +1,422 @@
+--// 🌌 VoidWare Free + Godmode + Sliders + Loading Screen
+local player = game.Players.LocalPlayer
+local uis = game:GetService("UserInputService")
+local runService = game:GetService("RunService")
+local tweenService = game:GetService("TweenService")
+local MarketplaceService = game:GetService("MarketplaceService")
+
+-- CONFIG
+local Config = {
+    BackgroundColor = Color3.fromRGB(25, 25, 35),
+    Gradient1 = Color3.fromRGB(100, 0, 255),
+    Gradient2 = Color3.fromRGB(0, 255, 255),
+    FlySpeed = 50,
+    InfiniteJump = true,
+    FlyEnabled = false
+}
+
+-- DEVICE TYPE
+local isMobile = uis.TouchEnabled and not uis.KeyboardEnabled
+local deviceStatus = isMobile and "Mobile" or "PC"
+
+-- GUI Setup
+local gui = Instance.new("ScreenGui")
+gui.Name = "VoidWareFree"
+gui.IgnoreGuiInset = true
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local uiScale = Instance.new("UIScale", gui)
+uiScale.Scale = isMobile and 0.7 or 1
+
+-- LOADING SCREEN
+local loadingFrame = Instance.new("Frame")
+loadingFrame.Size = UDim2.new(1,0,1,0)
+loadingFrame.BackgroundColor3 = Color3.fromRGB(20,20,30)
+loadingFrame.Parent = gui
+local loadingLabel = Instance.new("TextLabel")
+loadingLabel.Size = UDim2.new(1,0,1,0)
+loadingLabel.BackgroundTransparency = 1
+loadingLabel.Font = Enum.Font.GothamBold
+loadingLabel.TextScaled = true
+loadingLabel.TextColor3 = Color3.new(1,1,1)
+loadingLabel.Text = "Welcome to VoidWare Keyless, "..player.Name
+loadingLabel.Parent = loadingFrame
+
+-- Auto fade out loading
+task.delay(2, function()
+    tweenService:Create(loadingFrame, TweenInfo.new(1), {BackgroundTransparency=1}):Play()
+    tweenService:Create(loadingLabel, TweenInfo.new(1), {TextTransparency=1}):Play()
+    task.delay(1,function() loadingFrame:Destroy() end)
+end)
+
+-- Main Frame
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 300, 0, 420)
+frame.Position = UDim2.new(0.5, -150, 0.5, -210)
+frame.BackgroundColor3 = Config.BackgroundColor
+frame.Parent = gui
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 12)
+local gradient = Instance.new("UIGradient")
+gradient.Color = ColorSequence.new(Config.Gradient1, Config.Gradient2)
+gradient.Rotation = 45
+gradient.Parent = frame
+
+-- Top Bar
+local topBar = Instance.new("Frame")
+topBar.Size = UDim2.new(1,0,0,30)
+topBar.BackgroundColor3 = Color3.fromRGB(40,40,50)
+topBar.Parent = frame
+Instance.new("UICorner", topBar).CornerRadius = UDim.new(0,12)
+
+-- Dragging logic
+local dragging, dragInput, dragStart, startPos = false, nil, nil, nil
+topBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = frame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+topBar.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+uis.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- Top label
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Text = "VoidWare Free"
+titleLabel.Size = UDim2.new(0.6,0,1,0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.TextColor3 = Color3.new(1,1,1)
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextScaled = true
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Position = UDim2.new(0.02,0,0,0)
+titleLabel.Parent = topBar
+
+-- Close button
+local closeBtn = Instance.new("TextButton")
+closeBtn.Text = "X"
+closeBtn.Size = UDim2.new(0,30,0,30)
+closeBtn.Position = UDim2.new(0.9,0,0,0)
+closeBtn.BackgroundColor3 = Color3.fromRGB(150,50,50)
+closeBtn.TextColor3 = Color3.new(1,1,1)
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.TextScaled = true
+closeBtn.Parent = topBar
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0,4)
+
+-- Reopen button (fixed top)
+local reopenBtn = Instance.new("TextButton")
+reopenBtn.Text = "🌌 VoidWare Free"
+reopenBtn.Size = UDim2.new(0,160,0,50)
+reopenBtn.Position = UDim2.new(0.5,-80,0,5)
+reopenBtn.BackgroundColor3 = Color3.fromRGB(40,40,60)
+reopenBtn.TextColor3 = Color3.new(1,1,1)
+reopenBtn.Font = Enum.Font.GothamBold
+reopenBtn.TextScaled = true
+reopenBtn.Visible = false
+Instance.new("UICorner", reopenBtn)
+reopenBtn.Parent = gui
+
+-- Close / Reopen logic
+closeBtn.MouseButton1Click:Connect(function()
+    tweenService:Create(frame, TweenInfo.new(0.3), {Position = UDim2.new(0.5,-150,1,100)}):Play()
+    tweenService:Create(frame, TweenInfo.new(0.3), {BackgroundTransparency = 1}):Play()
+    task.delay(0.3,function()
+        frame.Visible = false
+        frame.Position = UDim2.new(0.5, -150, 0.5, -210)
+        frame.BackgroundTransparency = 0
+    end)
+    reopenBtn.Position = UDim2.new(0.5,-80,0,5)
+    reopenBtn.Visible = true
+end)
+
+reopenBtn.MouseButton1Click:Connect(function()
+    frame.Visible = true
+    reopenBtn.Visible = false
+    frame.BackgroundTransparency = 1
+    tweenService:Create(frame, TweenInfo.new(0.3), {BackgroundTransparency = 0}):Play()
+end)
+
+-- Drag reopen button (restricted top)
+local drag = false
+local dragStartPos, startPosReopen
+reopenBtn.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        drag = true
+        dragStartPos = input.Position
+        startPosReopen = reopenBtn.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then drag = false end
+        end)
+    end
+end)
+uis.InputChanged:Connect(function(input)
+    if drag and (input.UserInputType==Enum.UserInputType.MouseMovement or input.UserInputType==Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStartPos
+        local newY = math.clamp(startPosReopen.Y.Offset + delta.Y, 0, 50)
+        reopenBtn.Position = UDim2.new(startPosReopen.X.Scale, startPosReopen.X.Offset + delta.X,
+            startPosReopen.Y.Scale, newY)
+    end
+end)
+
+-- Status label
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Size = UDim2.new(1,-10,0,25)
+statusLabel.Position = UDim2.new(0,5,0,35)
+statusLabel.BackgroundTransparency = 1
+statusLabel.TextColor3 = Color3.new(1,1,1)
+statusLabel.Font = Enum.Font.GothamSemibold
+statusLabel.TextScaled = true
+statusLabel.TextXAlignment = Enum.TextXAlignment.Left
+statusLabel.Text = "Device: "..deviceStatus
+statusLabel.Parent = frame
+
+-- Save reminder
+local saveLabel = Instance.new("TextLabel")
+saveLabel.Size = UDim2.new(1,-10,0,25)
+saveLabel.Position = UDim2.new(0,5,0,60)
+saveLabel.BackgroundTransparency = 1
+saveLabel.TextColor3 = Color3.fromRGB(255,200,50)
+saveLabel.Font = Enum.Font.GothamSemibold
+saveLabel.TextScaled = true
+saveLabel.TextWrapped = true
+saveLabel.Text = "Reset your character to save changes, or upgrade to premium on our Discord server to automatically save changes!"
+saveLabel.Parent = frame
+
+-- Button creator
+local function createButton(text, y, color)
+    local btn = Instance.new("TextButton")
+    btn.Text = text
+    btn.Size = UDim2.new(0.8,0,0,40)
+    btn.Position = UDim2.new(0.1,0,0,y)
+    btn.BackgroundColor3 = color
+    btn.TextColor3 = Color3.new(1,1,1)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextScaled = true
+    btn.Parent = frame
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0,8)
+    return btn
+end
+
+-- Buttons
+local infJumpButton = createButton("Toggle Infinite Jump", 100, Color3.fromRGB(60,0,120))
+local flyButton = createButton("Toggle Fly", 160, Color3.fromRGB(0,100,150))
+local invisibleButton = createButton("Toggle Invisible", 220, Color3.fromRGB(150,0,150))
+local godButton = createButton("Toggle Godmode", 280, Color3.fromRGB(120,0,0)) -- red when off
+
+-- Infinite Jump
+local infiniteJumpEnabled = Config.InfiniteJump
+infJumpButton.MouseButton1Click:Connect(function()
+    infiniteJumpEnabled = not infiniteJumpEnabled
+end)
+uis.JumpRequest:Connect(function()
+    if infiniteJumpEnabled then
+        local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+        if humanoid then humanoid:ChangeState(Enum.HumanoidStateType.Jumping) end
+    end
+end)
+
+-- Fly
+local flying = Config.FlyEnabled
+local flyVelocity
+local function enableFly()
+    local char = player.Character
+    if not char or not char:FindFirstChild("HumanoidRootPart") then return end
+    local hrp = char.HumanoidRootPart
+    flyVelocity = Instance.new("BodyVelocity")
+    flyVelocity.MaxForce = Vector3.new(9e9,9e9,9e9)
+    flyVelocity.Velocity = Vector3.zero
+    flyVelocity.Parent = hrp
+
+    runService.Heartbeat:Connect(function()
+        if flying and flyVelocity and hrp then
+            local moveDir = Vector3.zero
+            local cam = workspace.CurrentCamera
+            if uis:IsKeyDown(Enum.KeyCode.W) then moveDir += cam.CFrame.LookVector end
+            if uis:IsKeyDown(Enum.KeyCode.S) then moveDir -= cam.CFrame.LookVector end
+            if uis:IsKeyDown(Enum.KeyCode.A) then moveDir -= cam.CFrame.RightVector end
+            if uis:IsKeyDown(Enum.KeyCode.D) then moveDir += cam.CFrame.RightVector end
+            if uis:IsKeyDown(Enum.KeyCode.Space) then moveDir += Vector3.new(0,1,0) end
+            if uis:IsKeyDown(Enum.KeyCode.LeftControl) then moveDir -= Vector3.new(0,1,0) end
+            if moveDir.Magnitude>0 then flyVelocity.Velocity=moveDir.Unit*Config.FlySpeed else flyVelocity.Velocity=Vector3.zero end
+        end
+    end)
+end
+local function disableFly()
+    if flyVelocity then flyVelocity:Destroy(); flyVelocity=nil end
+end
+flyButton.MouseButton1Click:Connect(function()
+    flying = not flying
+    if flying then enableFly() else disableFly() end
+end)
+
+-- Invisibility
+local invisible = false
+local storedAccessories, storedClothes, storedFace, storedObjects = {}, {}, nil, {}
+invisibleButton.MouseButton1Click:Connect(function()
+    invisible = not invisible
+    local char = player.Character
+    if not char then return end
+    if invisible then
+        for _, obj in ipairs(char:GetChildren()) do
+            if obj:IsA("Accessory") then table.insert(storedAccessories,obj); obj.Parent=nil
+            elseif obj:IsA("Clothing") or obj:IsA("ShirtGraphic") then table.insert(storedClothes,obj); obj.Parent=nil
+            elseif obj:IsA("Tool") then table.insert(storedObjects,obj); for _, p in ipairs(obj:GetDescendants()) do if p:IsA("BasePart") then p.Transparency=1 end end end
+        end
+        for _, part in ipairs(char:GetDescendants()) do
+            if part:IsA("BasePart") and not part.Parent:IsA("Tool") and part.Parent ~= char then table.insert(storedObjects, part); part.Transparency=1 end
+        end
+        local head = char:FindFirstChild("Head")
+        if head then local face = head:FindFirstChildOfClass("Decal"); if face then storedFace=face:Clone(); face:Destroy() end end
+        for _, part in ipairs(char:GetChildren()) do if part:IsA("BasePart") then part.Transparency=1 end end
+    else
+        for _, part in ipairs(char:GetChildren()) do if part:IsA("BasePart") then part.Transparency=0 end end
+        for _, acc in ipairs(storedAccessories) do acc.Parent = char end
+        for _, cl in ipairs(storedClothes) do cl.Parent = char end
+        for _, obj in ipairs(storedObjects) do
+            if obj:IsA("Tool") then obj.Parent = char end
+            if obj:IsA("BasePart") then obj.Transparency=0 end
+        end
+        local head = char:FindFirstChild("Head")
+        if head and storedFace then storedFace.Parent = head end
+        storedAccessories, storedClothes, storedFace, storedObjects = {}, {}, nil, {}
+    end
+end)
+
+-- Godmode
+local godmode = false
+local aura
+local function createAura(char)
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+    local light = Instance.new("PointLight")
+    light.Color = Color3.fromRGB(0,255,150)
+    light.Brightness = 2
+    light.Range = 15
+    light.Parent = hrp
+    local glow = Instance.new("ParticleEmitter")
+    glow.Color = ColorSequence.new(Color3.fromRGB(0,255,150), Color3.fromRGB(0,255,255))
+    glow.LightEmission = 0.6
+    glow.Rate = 15
+    glow.Lifetime = NumberRange.new(1)
+    glow.Size = NumberSequence.new({NumberSequenceKeypoint.new(0,1), NumberSequenceKeypoint.new(1,0)})
+    glow.Speed = NumberRange.new(0.5,1)
+    glow.SpreadAngle = Vector2.new(360,360)
+    glow.Transparency = NumberSequence.new(0.2)
+    glow.Parent = hrp
+    aura = {light, glow}
+end
+local function removeAura()
+    if aura then for _, obj in ipairs(aura) do if obj and obj.Parent then obj:Destroy() end end; aura=nil end
+end
+local function applyGodmode(char)
+    local humanoid = char:WaitForChild("Humanoid", 5)
+    if not humanoid then return end
+    humanoid.BreakJointsOnDeath=false
+    humanoid:GetPropertyChangedSignal("Health"):Connect(function()
+        if godmode then humanoid.Health = humanoid.MaxHealth end
+    end)
+    humanoid.Died:Connect(function()
+        if godmode then task.wait(0.1); humanoid.Health=humanoid.MaxHealth end
+    end)
+    task.spawn(function()
+        while godmode and humanoid.Parent do
+            task.wait(0.1)
+            if humanoid.Health < humanoid.MaxHealth then humanoid.Health=humanoid.MaxHealth end
+            for _, obj in ipairs(char:GetDescendants()) do
+                if obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Explosion") then obj:Destroy() end
+            end
+            for _, limb in ipairs(char:GetChildren()) do
+                if limb:IsA("BasePart") then limb.CanCollide=true; limb.Anchored=false end
+            end
+        end
+    end)
+    createAura(char)
+end
+local function enableGodmode()
+    godmode=true
+    godButton.BackgroundColor3=Color3.fromRGB(0,200,0)
+    local char = player.Character or player.CharacterAdded:Wait()
+    applyGodmode(char)
+    player.CharacterAdded:Connect(function(newChar)
+        if godmode then applyGodmode(newChar) end
+    end)
+end
+local function disableGodmode()
+    godmode=false
+    godButton.BackgroundColor3=Color3.fromRGB(120,0,0)
+    removeAura()
+end
+godButton.MouseButton1Click:Connect(function()
+    godmode = not godmode
+    if godmode then enableGodmode() else disableGodmode() end
+end)
+
+-- WalkSpeed & JumpPower sliders
+local walkSpeed = 16
+local jumpPower = 50
+local function createSlider(labelText,y,min,max,default,callback)
+    local slider = Instance.new("Frame")
+    slider.Size = UDim2.new(0.8,0,0,20)
+    slider.Position = UDim2.new(0.1,0,0,y)
+    slider.BackgroundColor3 = Color3.fromRGB(50,50,70)
+    slider.Parent = frame
+    Instance.new("UICorner", slider).CornerRadius = UDim.new(0,8)
+    local txt = Instance.new("TextLabel")
+    txt.Size = UDim2.new(0.4,0,1,0)
+    txt.Position = UDim2.new(0,0,0,0)
+    txt.BackgroundTransparency = 1
+    txt.Text = labelText.." ("..default..")"
+    txt.Font = Enum.Font.GothamSemibold
+    txt.TextColor3 = Color3.new(1,1,1)
+    txt.TextScaled = true
+    txt.Parent = slider
+    local bar = Instance.new("Frame")
+    bar.Size = UDim2.new((default-min)/(max-min),0,1,0)
+    bar.Position = UDim2.new(0.4,5,0,0)
+    bar.BackgroundColor3 = Color3.fromRGB(100,0,200)
+    bar.Parent = slider
+    local dragging = false
+    local function update(posX)
+        local pct = math.clamp((posX - slider.AbsolutePosition.X)/slider.AbsoluteSize.X,0,1)
+        bar.Size = UDim2.new(pct,0,1,0)
+        local val = math.floor(min + pct*(max-min))
+        txt.Text = labelText.." ("..val..")"
+        callback(val)
+    end
+    slider.InputBegan:Connect(function(input) if input.UserInputType==Enum.UserInputType.MouseButton1 then dragging=true; update(input.Position.X) end end)
+    slider.InputEnded:Connect(function(input) if input.UserInputType==Enum.UserInputType.MouseButton1 then dragging=false end end)
+    slider.InputChanged:Connect(function(input) if dragging and input.UserInputType==Enum.UserInputType.MouseMovement then update(input.Position.X) end end)
+end
+
+createSlider("WalkSpeed", 340, 16, 200, 16, function(val) walkSpeed=val; if player.Character and player.Character:FindFirstChildOfClass("Humanoid") then player.Character:FindFirstChildOfClass("Humanoid").WalkSpeed=walkSpeed end end)
+createSlider("JumpPower", 370, 50, 500, 50, function(val) jumpPower=val; if player.Character and player.Character:FindFirstChildOfClass("Humanoid") then player.Character:FindFirstChildOfClass("Humanoid").JumpPower=jumpPower end end)
+
+-- Status Updater (includes game name)
+task.spawn(function()
+    while task.wait(1) do
+        local gameName = MarketplaceService:GetProductInfo(game.PlaceId).Name
+        statusLabel.Text = string.format("Device: %s | Game: %s | Jump:%s | Fly:%s | Invis:%s | God:%s",
+            deviceStatus,
+            gameName,
+            infiniteJumpEnabled and "ON" or "OFF",
+            flying and "ON" or "OFF",
+            invisible and "ON" or "OFF",
+            godmode and "ON" or "OFF"
+        )
+    end
+end)
